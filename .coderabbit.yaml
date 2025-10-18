@@ -1,0 +1,22 @@
+# .coderabbit.yaml
+reviews:
+  auto_review: true            # tự review khi có PR mới
+  max_comments: 50             # giới hạn số comment
+  strictness: medium           # mức nghiêm ngặt: low|medium|high
+  summarize_pr: true           # tạo tóm tắt thay đổi
+  security_checks: true        # bật gợi ý bảo mật
+paths:
+  include:
+    - "src/**"
+  exclude:
+    - "dist/**"
+    - "**/*.min.js"
+instructions:
+  global: |
+    - Tuân thủ chuẩn code và naming của dự án.
+    - Ưu tiên code sạch, dễ bảo trì; nhắc tách hàm nếu >40 dòng.
+  per_path:
+    - pattern: "src/**/*.sql"
+      notes: |
+        - Kiểm tra SQL injection, dùng tham số hoá.
+        - Review index/plan nếu query phức tạp.

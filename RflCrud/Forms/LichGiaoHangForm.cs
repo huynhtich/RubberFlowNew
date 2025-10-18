@@ -12,6 +12,7 @@ using System.Collections.Generic;
 using System.Linq;
 using RflCrud.Utils;
 using RflCrud.Security;
+using RflCrud.Service;
 
 namespace RflCrud.Forms
 {
@@ -26,6 +27,9 @@ namespace RflCrud.Forms
         private readonly LichGiaoHangRepository _repo = new LichGiaoHangRepository();
         private readonly LookupRepository _lookupRepo = new LookupRepository();
         private readonly AdminRepository _adminRepo = new AdminRepository();
+
+        private readonly LichGiaoHangService _lichGiaoHangService;
+
         private List<DanhMucKhachHang> _khach;
         private List<DanhMucSanPham> _sanpham;
         private List<HopDong> _hopdong;
@@ -37,11 +41,17 @@ namespace RflCrud.Forms
         private LichGiaoHang _current;
 
         private NumericUpDown nudPageSize = new NumericUpDown();
+
+        User user;
         public LichGiaoHangForm()
         {
             InitializeComponent();
 
-            User user = Session.Current.User;
+            var histRepo = new UpdateHistoryRepository(true);
+
+            _lichGiaoHangService = new LichGiaoHangService(_repo, histRepo);
+
+            user = Session.Current.User;
             var userRoles = _adminRepo.GetUserRoleNames(user.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
             foreach (var roleName in userRoles)
@@ -244,7 +254,10 @@ namespace RflCrud.Forms
             {
                 await TransactionHelper.ExecuteInTransaction(async (conn, tx) =>
                 {
-                    await _repo.UpdateAsync(conn, _current, tx); // QuerySingleAsync<HopDong>
+                    //await _repo.UpdateAsync(conn, _current, tx); // QuerySingleAsync<HopDong>
+
+                    await _lichGiaoHangService.SaveAsync(conn, _current, _currentRole, user.Id, tx);
+
                 });
             }
 

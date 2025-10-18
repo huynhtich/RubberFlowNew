@@ -41,7 +41,7 @@ namespace RflCrud
             }
 
             // 2) Vào form nghiệp vụ sau khi đã có Session.Current
-            Application.Run(new Forms.LichGiaoHangForm());
+            Application.Run(new Forms.Main());
         }
     }
 }

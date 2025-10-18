@@ -17,7 +17,7 @@ namespace RflCrud.Utils
             {
                 ["Admin"] = CreateSet("SI", "BK", "XK", "TT", "CPL"),
                 ["TaoDonHang"] = CreateSet("SI"),
-                ["LichTau"] = CreateSet("BK"),
+                ["LichTau"] = CreateSet("BK", "XK"),
                 ["XuatHang"] = CreateSet("XK"),
                 ["ThanhToan"] = CreateSet("TT"),
                 ["Complant"] = CreateSet("CPL"),
