@@ -1,22 +1,77 @@
-# .coderabbit.yaml
+# .coderabbit.yaml — WinForms preset
+
 reviews:
-  auto_review: true            # tự review khi có PR mới
-  max_comments: 50             # giới hạn số comment
-  strictness: medium           # mức nghiêm ngặt: low|medium|high
-  summarize_pr: true           # tạo tóm tắt thay đổi
-  security_checks: true        # bật gợi ý bảo mật
+  auto_review: true              # Tự review mỗi khi PR cập nhật
+  strictness: medium             # low|medium|high — tăng lên "high" cho repo hạ tầng
+  max_comments: 60               # Giới hạn số comment để tránh “ngập” PR
+  summarize_pr: true             # Tạo tóm tắt thay đổi
+  security_checks: true          # Nhắc SQL Injection, secrets, insecure API
+  performance_checks: true       # Gợi ý tối ưu hoá hotspots (UI/GC/alloc)
+  style_suggestions: true        # Nêu gợi ý style nếu vi phạm quy ước
+  allow_generated_files: false   # Không review file sinh tự động
+
 paths:
   include:
     - "src/**"
+    - "app/**"
   exclude:
+    - "**/bin/**"
+    - "**/obj/**"
+    - "**/packages/**"
+    - "**/*.Designer.cs"
+    - "**/*.g.cs"
+    - "**/*.g.i.cs"
+    - "**/*.resx"
+    - "**/*.resources"
+    - "**/*.Designer.vb"
     - "dist/**"
-    - "**/*.min.js"
+    - "build/**"
+
 instructions:
   global: |
-    - Tuân thủ chuẩn code và naming của dự án.
-    - Ưu tiên code sạch, dễ bảo trì; nhắc tách hàm nếu >40 dòng.
+    **Mục tiêu:** Code an toàn, mượt UI, dễ bảo trì.
+    - WinForms:
+      * Tránh chặn UI thread: không I/O đồng bộ, không .Result/.Wait() trên UI; dùng async/await và ConfigureAwait(false) trong lớp không-UI.
+      * Kiểm tra cross-thread: khi update control, bắt buộc InvokeRequired/BeginInvoke.
+      * Không đặt logic nghiệp vụ trong InitializeComponent(); tách sang lớp/service.
+      * Sự kiện: huỷ đăng ký event để tránh memory leak; ưu tiên pattern using/Dispose cho IDisposable.
+      * Validate input trước khi ghi DB; không ghép chuỗi SQL — luôn dùng tham số hoá.
+      * Xử lý ngoại lệ tập trung; hiển thị thông điệp thân thiện, log chi tiết.
+      * Tách lớp UI (Form/UserControl) khỏi data/service (SRP); hạn chế God Form.
+      * Tuân thủ naming C#: PascalCase cho public, camelCase cho private fields (prefixed _), không viết tắt mơ hồ.
+    - Bảo mật:
+      * Không commit secrets (connection string, API keys). Nếu phát hiện, yêu cầu di chuyển sang Secret Manager/ENV.
+      * Kiểm tra truy cập file/registry/serial port; thêm try-catch và timeouts.
+    - Hiệu năng/độ ổn định:
+      * Với danh sách lớn: dùng VirtualMode/OwnerDraw hoặc pagination; tránh add hàng loạt vào ListView/GridView trong UI thread không batch.
+      * Tối ưu GC: tránh tạo đối tượng ngắn hạn trong paint/timer; dispose Graphics/Bitmap/SqlConnection đúng cách.
+      * Với SerialPort/COM: đóng/ngắt subcribe DataReceived an toàn khi đóng form.
+    - Kiểm thử:
+      * Yêu cầu test tối thiểu cho service/tính toán; Form logic nặng nên trích xuất sang lớp testable.
   per_path:
-    - pattern: "src/**/*.sql"
+    - pattern: "**/*.Designer.cs"
       notes: |
-        - Kiểm tra SQL injection, dùng tham số hoá.
-        - Review index/plan nếu query phức tạp.
+        - Bỏ qua phần generate; chỉ flag khi phát hiện sửa tay gây side-effect.
+    - pattern: "**/*.csproj"
+      notes: |
+        - Kiểm tra cấu hình Debug/Release, nullable, LangVersion, TreatWarningsAsErrors nếu phù hợp.
+    - pattern: "**/*Repository.cs"
+      notes: |
+        - Bắt buộc dùng truy vấn tham số hoá; không concat SQL.
+        - Dùng using/await using cho kết nối/reader/command; set CommandTimeout hợp lý.
+    - pattern: "**/*Form.cs"
+      notes: |
+        - Xác minh InvokeRequired trước khi thao tác control trong luồng nền.
+        - Không làm việc nặng trong event UI; chuyển sang Task.Run/BackgroundWorker/async.
+        - Đảm bảo Dispose() giải phóng tài nguyên (Timer, SerialPort, FileStream, Graphics).
+
+commenting:
+  require_actionable: true        # Comment phải kèm gợi ý rõ ràng/có thể hành động
+  group_similar_issues: true      # Gom nhóm lỗi lặp để giảm spam
+
+knowledge_base:
+  enable_project_learnings: true  # Học quy ước từ PR đã merge (nếu plan của bạn hỗ trợ)
+
+privacy:
+  store_learnings: team           # none|team|org — tuỳ chính sách của bạn
+  redact_secrets: true
